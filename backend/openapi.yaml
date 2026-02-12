@@ -12,6 +12,17 @@ components:
           type: string
       title: ExampleInputModel
       type: object
+    ExampleListPersons:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ExampleOutputModel'
+          title: Items
+          type: array
+      required:
+      - items
+      title: ExampleListPersons
+      type: object
     ExampleOutputModel:
       description: This is a custom output model.
       properties:
@@ -19,10 +30,15 @@ components:
           minimum: 0.0
           title: The description of the item
           type: integer
+        id:
+          title: Id
+          type: integer
         name:
           maxLength: 300
           title: The description of the item
           type: string
+      required:
+      - id
       title: ExampleOutputModel
       type: object
     HTTPValidationError:
@@ -67,9 +83,20 @@ info:
   version: 1.0.0
 openapi: 3.1.0
 paths:
+  /api:
+    get:
+      operationId: list-persons
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExampleListPersons'
+          description: Successful Response
+      summary: List Persons
   /api/create:
     post:
-      operationId: create-item
+      operationId: create-person
       requestBody:
         content:
           application/json:
@@ -89,16 +116,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      summary: Post
-  /api/{some-named-parameter}:
+      summary: Create Person
+  /api/{person_id}:
     get:
-      operationId: get-item
+      operationId: get-person
       parameters:
-      - in: query
-        name: some_named_parameter
+      - in: path
+        name: person_id
         required: true
         schema:
-          title: Some Named Parameter
+          title: Person Id
           type: integer
       responses:
         '200':
@@ -113,4 +140,4 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
           description: Validation Error
-      summary: Root
+      summary: Get Person

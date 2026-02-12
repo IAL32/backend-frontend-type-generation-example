@@ -1,171 +1,159 @@
-import * as React from 'react'
-import ReactDOM from 'react-dom/client'
-import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query'
-import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
-import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
+import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import { QueryClient, useQueryClient } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { useState } from "react";
+import ReactDOM from "react-dom/client";
+import {
+	getListPersonsQueryKey,
+	useCreatePerson,
+	useGetPerson,
+	useListPersons,
+} from "./api/endpoints/default/default";
+import { CreatePersonBody } from "./api/endpoints/default/default.zod";
 
-const queryClient = new QueryClient({
-    defaultOptions: {
-        queries: {
-            gcTime: 1000 * 60 * 60 * 24, // 24 hours
-        },
-    },
-})
+const queryClient = new QueryClient();
 
 const persister = createAsyncStoragePersister({
-    storage: window.localStorage,
-})
+	storage: window.localStorage,
+});
 
-type Post = {
-    id: number
-    title: string
-    body: string
-}
-
-function usePosts() {
-    return useQuery({
-        queryKey: ['posts'],
-        queryFn: async (): Promise<Array<Post>> => {
-            const response = await fetch('https://jsonplaceholder.typicode.com/posts')
-            return await response.json()
-        },
-    })
-}
-
-function Posts({
-    setPostId,
+function Persons({
+	setPersonId,
 }: {
-    setPostId: React.Dispatch<React.SetStateAction<number>>
+	setPersonId: React.Dispatch<React.SetStateAction<number>>;
 }) {
-    const queryClient = useQueryClient()
-    const { status, data, error, isFetching } = usePosts()
+	const { status, data, error, isFetching } = useListPersons({}, queryClient);
 
-    return (
-        <div>
-            <h1>Posts </h1>
-            <div>
-                {
-                    status === 'pending' ? (
-                        'Loading...'
-                    ) : status === 'error' ? (
-                        <span>Error: {error.message} </span>
-                    ) : (
-                        <>
-                            <div>
-                                {
-                                    data.map((post) => (
-                                        <p key={post.id} >
-                                            <a
-                                                onClick={() => setPostId(post.id)}
-                                                href="#"
-                                                style={
-                                                    // We can access the query data here to show bold links for
-                                                    // ones that are cached
-                                                    queryClient.getQueryData(['post', post.id])
-                                                        ? {
-                                                            fontWeight: 'bold',
-                                                            color: 'green',
-                                                        }
-                                                        : {}
-                                                }
-                                            >
-                                                {post.title}
-                                            </a>
-                                        </p>
-                                    ))
-                                }
-                            </div>
-                            < div > {isFetching ? 'Background Updating...' : ' '} </div>
-                        </>
-                    )
-                }
-            </div>
-        </div>
-    )
+	if (status === "pending") {
+		return <div>Loading...</div>;
+	}
+
+	if (status === "error") {
+		return <div>Error: {`${error}`}</div>;
+	}
+
+	if (isFetching) {
+		return <div>Background refreshing...</div>;
+	}
+
+	return (
+		<div>
+			<h1>People</h1>
+			<div>
+				<div>
+					{data.data.items.map((person) => (
+						<p key={person.id}>
+							<button type="button" onClick={() => setPersonId(person.id)}>
+								{person.name}
+							</button>
+						</p>
+					))}
+				</div>
+			</div>
+		</div>
+	);
 }
 
-const getPostById = async (id: number): Promise<Post> => {
-    const response = await fetch(
-        `https://jsonplaceholder.typicode.com/posts/${id}`,
-    )
-    return await response.json()
-}
-
-function usePost(postId: number) {
-    return useQuery({
-        queryKey: ['post', postId],
-        queryFn: () => getPostById(postId),
-        enabled: !!postId,
-    })
-}
-
-function Post({
-    postId,
-    setPostId,
+function Person({
+	personId,
+	setPersonId,
 }: {
-    postId: number
-    setPostId: React.Dispatch<React.SetStateAction<number>>
+	personId: number;
+	setPersonId: React.Dispatch<React.SetStateAction<number>>;
 }) {
-    const { status, data, error, isFetching } = usePost(postId)
+	const { status, data, error } = useGetPerson(personId);
 
-    return (
-        <div>
-            <div>
-                <a onClick={() => setPostId(-1)
-                } href="#" >
-                    Back
-                </a>
-            </div>
-            {
-                !postId || status === 'pending' ? (
-                    'Loading...'
-                ) : status === 'error' ? (
-                    <span>Error: {error.message} </span>
-                ) : (
-                    <>
-                        <h1>{data.title} </h1>
-                        < div >
-                            <p>{data.body} </p>
-                        </div>
-                        < div > {isFetching ? 'Background Updating...' : ' '} </div>
-                    </>
-                )
-            }
-        </div>
-    )
+	if (status === "pending") {
+		return <div>Loading...</div>;
+	}
+
+	if (status === "error" || data.status !== 200) {
+		return <div>Error: {`${error}`}</div>;
+	}
+
+	console.log("getting data for person", data.data);
+
+	return (
+		<div>
+			<div>
+				<button type="button" onClick={() => setPersonId(-1)}>
+					Back
+				</button>
+			</div>
+			<h1>Name: {data.data.name} </h1>
+			<div>
+				<p>Age: {data.data.age} </p>
+			</div>
+		</div>
+	);
+}
+
+function CreatePersonForm() {
+	const { mutateAsync: createPerson, isPending } = useCreatePerson();
+	const [error, setError] = useState<string | null>(null);
+	const queryClient = useQueryClient();
+
+	if (isPending) {
+		return <div>Creating...</div>;
+	}
+
+	if (error) {
+		return <div>Error: {`${error}`}</div>;
+	}
+
+	return (
+		<form
+			onSubmit={(e) => {
+				e.preventDefault();
+				const formData = new FormData(e.currentTarget);
+				const name = formData.get("name") as string;
+				const age = Number(formData.get("age"));
+
+				// use zod to validate the input
+				const validationResult = CreatePersonBody.safeParse({ name, age });
+				if (!validationResult.success) {
+					console.error(validationResult.error);
+					setError(validationResult.error.message);
+					return;
+				}
+
+				createPerson({ data: validationResult.data }).then(() => {
+					queryClient.invalidateQueries({
+						queryKey: getListPersonsQueryKey(),
+					});
+				});
+			}}
+		>
+			<input type="text" name="name" placeholder="Name" />
+			<input type="number" name="age" placeholder="Age" />
+			<button type="submit" disabled={isPending}>
+				{isPending ? "Creating..." : "Create Person"}
+			</button>
+		</form>
+	);
 }
 
 function App() {
-    const [postId, setPostId] = React.useState(-1)
+	const [personId, setPersonId] = useState(-1);
 
-    return (
-        <PersistQueryClientProvider
-            client={queryClient}
-            persistOptions={{ persister }
-            }
-        >
-            <p>
-                As you visit the posts below, you will notice them in a loading state
-                the first time you load them.However, after you return to this list and
-                click on any posts you have already visited again, you will see them
-                load instantly and background refresh right before your eyes!{' '}
-                <strong>
-                    (You may need to throttle your network speed to simulate longer
-                    loading sequences)
-                </strong>
-            </p>
-            {
-                postId > -1 ? (
-                    <Post postId={postId} setPostId={setPostId} />
-                ) : (
-                    <Posts setPostId={setPostId} />
-                )
-            }
-            <ReactQueryDevtools initialIsOpen />
-        </PersistQueryClientProvider>
-    )
+	return (
+		<PersistQueryClientProvider
+			client={queryClient}
+			persistOptions={{ persister }}
+		>
+			{personId > -1 ? (
+				<Person personId={personId} setPersonId={setPersonId} />
+			) : (
+				<>
+					<Persons setPersonId={setPersonId} />
+					<CreatePersonForm />
+				</>
+			)}
+			<ReactQueryDevtools initialIsOpen />
+		</PersistQueryClientProvider>
+	);
 }
 
-const rootElement = document.getElementById('root') as HTMLElement
-ReactDOM.createRoot(rootElement).render(<App />)
+const rootElement = document.getElementById("root") as HTMLElement;
+ReactDOM.createRoot(rootElement).render(<App />);

@@ -9,7 +9,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:eslint": "eslint ./src"
+    "test:eslint": "eslint ./src",
+    "orval": "orval"
   },
   "dependencies": {
     "@tanstack/query-async-storage-persister": "^5.90.22",
@@ -17,13 +18,17 @@
     "@tanstack/react-query-devtools": "^5.91.3",
     "@tanstack/react-query-persist-client": "^5.90.22",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.3.14",
     "@tanstack/eslint-plugin-query": "^5.91.4",
     "@types/react": "^18.2.79",
     "@types/react-dom": "^18.2.25",
     "@vitejs/plugin-react": "^4.3.4",
+    "orval": "^8.3.0",
+    "react-devtools": "^7.0.1",
     "typescript": "5.8.3",
     "vite": "^6.4.1"
   },
